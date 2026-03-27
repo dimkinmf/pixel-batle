@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixel Battle Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero panel">
+      <div>
+        <p class="eyebrow">Pixel Battle</p>
+        <h1>Холст 1920x1080 для пиксельных войн</h1>
+        <p class="hero-copy">
+          Ставь один пиксель раз в 5 секунд, следи за историей постановок и управляй полем через админ-панель.
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="metric">
+          <span>Размер холста</span>
+          <strong>1920x1080</strong>
+        </div>
+        <div class="metric">
+          <span>Кулдаун</span>
+          <strong>5 секунд</strong>
+        </div>
+        <div class="metric">
+          <span>Режим данных</span>
+          <strong id="dataModeLabel">Локальный</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="workspace">
+        <div class="toolbar panel">
+          <div class="toolbar-main">
+            <label class="field">
+              <span>Никнейм</span>
+              <input id="nicknameInput" maxlength="24" placeholder="Например, PixelFox">
+            </label>
+            <label class="field">
+              <span>Цвет</span>
+              <input id="colorPicker" type="color" value="#ff5d73">
+            </label>
+            <button id="placePixelBtn" class="button primary">Поставить пиксель</button>
+          </div>
+          <div class="toolbar-side">
+            <div class="cooldown-card">
+              <span>Перезарядка</span>
+              <strong id="cooldownLabel">Готово</strong>
+              <div class="cooldown-bar">
+                <div id="cooldownFill"></div>
+              </div>
+            </div>
+            <div class="pointer-card">
+              <span>Курсор</span>
+              <strong id="hoverLabel">x: -, y: -</strong>
+              <small id="previewLabel">Наведи на холст для превью пикселя</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette panel">
+          <div class="section-heading">
+            <h2>Палитра</h2>
+            <p>Быстрый выбор цветов плюс ручной picker.</p>
+          </div>
+          <div id="paletteGrid" class="palette-grid"></div>
+        </div>
+
+        <div class="minimap-panel panel">
+          <div class="section-heading">
+            <h2>Миникарта</h2>
+            <p>Быстрый обзор всего полотна и переход по клику.</p>
+          </div>
+          <div class="minimap-wrap">
+            <canvas id="minimapCanvas" width="320" height="180"></canvas>
+          </div>
+        </div>
+
+        <div class="canvas-panel panel">
+          <div class="canvas-header">
+            <div>
+              <h2>Общий холст</h2>
+              <p>Кликни по холсту, чтобы выбрать точку. Превью видно до постановки.</p>
+            </div>
+            <div class="canvas-actions">
+              <button id="zoomOutBtn" class="button ghost">-</button>
+              <span id="zoomLabel">Масштаб 1x</span>
+              <button id="zoomInBtn" class="button ghost">+</button>
+              <button id="centerViewBtn" class="button ghost">Центр</button>
+            </div>
+          </div>
+          <div class="canvas-frame">
+            <div id="canvasViewport" class="canvas-viewport">
+              <canvas id="battleCanvas" width="1920" height="1080"></canvas>
+            </div>
+          </div>
+          <div class="canvas-note">
+            <span id="selectionLabel">Текущая точка: не выбрана</span>
+            <span id="statusLabel">Сохранение в браузере. Для общего онлайна подключи Supabase в `config.js`.</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="section-heading">
+            <h2>История постановок</h2>
+            <p>Последние 120 действий по холсту.</p>
+          </div>
+          <div class="history-filters">
+            <label class="field compact-field">
+              <span>Фильтр по нику</span>
+              <input id="historyFilterInput" placeholder="Введите ник">
+            </label>
+            <label class="field compact-field">
+              <span>Фильтр по цвету</span>
+              <input id="historyColorFilter" type="color" value="#ffffff">
+            </label>
+            <button id="clearHistoryFiltersBtn" class="button ghost">Сбросить</button>
+          </div>
+          <div class="history-actions">
+            <button id="refreshHistoryBtn" class="button ghost">Обновить</button>
+            <button id="toggleReplayBtn" class="button ghost">Показать реплей</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section id="replayPanel" class="panel replay-panel hidden">
+          <div class="section-heading">
+            <h2>Реплей</h2>
+            <p>Пошаговый просмотр истории постановок.</p>
+          </div>
+          <input id="replayRange" type="range" min="0" max="0" value="0">
+          <div id="replayMeta" class="replay-meta">История ещё не загружена</div>
+        </section>
+
+        <section class="panel admin-panel">
+          <div class="section-heading">
+            <h2>Админ-панель</h2>
+            <p>Бан пользователей и просмотр активности.</p>
+          </div>
+          <label class="field">
+            <span>Код администратора</span>
+            <input id="adminCodeInput" type="password" placeholder="Смотри config.js">
+          </label>
+          <button id="adminLoginBtn" class="button primary">Войти как админ</button>
+          <div id="adminStateLabel" class="admin-state">Админ-режим выключен</div>
+          <div id="adminPanelBody" class="admin-body hidden">
+            <label class="field compact-field">
+              <span>Поиск пользователя</span>
+              <input id="userSearchInput" placeholder="Ник или ID">
+            </label>
+            <div class="history-actions">
+              <button id="refreshUsersBtn" class="button ghost">Обновить список</button>
+            </div>
+            <div id="usersList" class="users-list"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
